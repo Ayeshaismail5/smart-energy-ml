@@ -26,4 +26,5 @@ MAX_DELAY_HOURS = 3
 STATE_ORDER = [
     "hour", "day_type", "current_load",
     "forecast_kw", "demand_class", "tariff_level", "pending_task",
+    "delays_used",
 ]
