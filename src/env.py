@@ -21,7 +21,8 @@ State   : config.STATE_ORDER, scaled to roughly [0, 1]:
           `forecast_kw`   = LSTM forecast for the NEXT hour (made at the current hour).
           `demand_class`  = Random Forest class (Low/Medium/High -> 0/1/2) of the
                             current hour.
-          Optional (include_delay_in_state=True) appends delays_used/MAX_DELAY_HOURS.
+          Plus delays_used/MAX_DELAY_HOURS (default, include_delay_in_state=True) so the
+          state is Markov. Add "delays_used" to config.STATE_ORDER to make it official.
 Reward  : -( TARIFF[level] * task_kw          energy cost of running now
            + peak_penalty        if run in a peak-tariff hour
            + high_demand_penalty if run while demand class is High
@@ -124,7 +125,7 @@ class HouseholdEnv(gym.Env):
     def __init__(self, data: DayData | pd.DataFrame | None = None, split: str = "train",
                  task_kw: float = 2.0, peak_penalty: float = 1.0, delay_penalty: float = 0.3,
                  high_demand_penalty: float = 0.5, arrival_hours=None,
-                 wrap_midnight: bool = True, include_delay_in_state: bool = False):
+                 wrap_midnight: bool = True, include_delay_in_state: bool = True):
         super().__init__()
         if data is None:
             data = load_env_frame()
@@ -148,10 +149,15 @@ class HouseholdEnv(gym.Env):
         self.include_delay_in_state = include_delay_in_state
 
         self.n_days = len(self.days)
-        self.n_state = len(C.STATE_ORDER) + int(include_delay_in_state)
+        # "delays_used" may already be in config.STATE_ORDER (once the group updates it);
+        # otherwise it is appended as the last feature when include_delay_in_state=True.
+        self.state_order = list(C.STATE_ORDER)
+        if include_delay_in_state and "delays_used" not in self.state_order:
+            self.state_order.append("delays_used")
+        self.n_state = len(self.state_order)
         self.observation_space = spaces.Box(0.0, 2.0, shape=(self.n_state,), dtype=np.float32)
         self.action_space = spaces.Discrete(len(C.ACTIONS))
-        self.state_index = {k: i for i, k in enumerate(C.STATE_ORDER)}
+        self.state_index = {k: i for i, k in enumerate(self.state_order)}
         self._day = self._hour = self._arrival = self._delays = None
         self._done = True
 
@@ -167,10 +173,9 @@ class HouseholdEnv(gym.Env):
             "demand_class": D.cls[d, h] / 2.0,
             "tariff_level": LEVELS[tariff_level(hod)] / 2.0,
             "pending_task": 1.0,
+            "delays_used": self._delays / C.MAX_DELAY_HOURS,
         }
-        obs = [vals[k] for k in C.STATE_ORDER]
-        if self.include_delay_in_state:
-            obs.append(self._delays / C.MAX_DELAY_HOURS)
+        obs = [vals[k] for k in self.state_order]
         return np.clip(np.array(obs, dtype=np.float32), 0.0, 2.0)
 
     # ---- gym API
