@@ -18,7 +18,7 @@ def test_tariff_levels():
 def test_gym_api(env):
     check_env(env, skip_render_check=True)
     obs, _ = env.reset(seed=C.SEED)
-    assert obs.shape == (len(C.STATE_ORDER),) and env.observation_space.contains(obs)
+    assert obs.shape == (env.n_state,) and env.state_order[-1] == "delays_used" and env.observation_space.contains(obs)
 
 
 def test_run_now_reward(env):
