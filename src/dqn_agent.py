@@ -115,8 +115,8 @@ class DQNAgent:
 
     @classmethod
     def load(cls, path=MODEL_PATH):
-        ckpt = torch.load(path, map_location="cpu")
-        agent = cls(ckpt["state_dim"], ckpt["n_actions"])
+        ckpt = torch.load(path, map_location="cpu", weights_only=False)
+        agent = cls(int(ckpt["state_dim"]), int(ckpt["n_actions"]))
         agent.q.load_state_dict(ckpt["state_dict"])
         agent.q_target.load_state_dict(ckpt["state_dict"])
         return agent
