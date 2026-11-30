@@ -1,4 +1,3 @@
-
 # Forecasting and Simulation Environment
 
 ## Run order (from the project root)
@@ -33,7 +32,7 @@ obs, info = env.reset(seed=42)
 obs, reward, terminated, truncated, info = env.step(action)   # 0 run_now, 1 delay_one_hour
 ```
 
-* Observation: 7 floats in the order of `config.STATE_ORDER` (scaled to about [0, 1]).
+* Observation: 8 floats = `config.STATE_ORDER` + `delays_used` (scaled to about [0, 1]). `env.state_order` lists the names; `env.observation_space.shape` gives the size.
 * Episode = one flexible task, 1-4 steps. At the end `info` has `cost`, `delay_hours`,
   `peak_load`, `par`, `run_hour`, `forced`, `episode_return`.
 * `evaluate_policy(env, policy)` runs a policy over every (day, arrival hour) of the split and
@@ -48,8 +47,6 @@ obs, reward, terminated, truncated, info = env.step(action)   # 0 run_now, 1 del
 2. **Task**: 1 hour at `task_kw = 2.0` kW (washing-machine-like).
 3. **Reward** = -(tariff x task_kw + 1.0 peak penalty + 0.5 if demand class is High) - 0.3 per
    hour of delay. The 1.0 / 0.5 / 0.3 values are tunable constructor arguments.
-4. **State** follows `STATE_ORDER` exactly. It does not contain the number of delays used, so
-   the state is not fully Markov. `HouseholdEnv(include_delay_in_state=True)` appends it as an
-   8th feature; recommended for the DQN if the group agrees to change the contract.
+4. **State**: `delays_used` was added (group agreed) so the state is Markov. Add `"delays_used"` at the end of `STATE_ORDER` in `config.py`; the env handles both versions.
 5. `demand_class` for the train split comes from an in-sample Random Forest, so it is more
    accurate there than on val/test.
