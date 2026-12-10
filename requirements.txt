@@ -5,3 +5,5 @@ matplotlib
 seaborn
 torch
 gymnasium
+streamlit
+plotly
